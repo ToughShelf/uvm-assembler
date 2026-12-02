@@ -40,11 +40,6 @@ class TestStage3Execute(unittest.TestCase):
             _run_text("stm 0\n")
         self.assertIn("стеке", str(ctx.exception))
 
-    def test_not_is_not_executed(self) -> None:
-        with self.assertRaises(MachineError) as ctx:
-            _run_text("not 1\n")
-        self.assertIn("not", str(ctx.exception))
-
     def test_copy_array(self) -> None:
         machine = _run_text(COPY.read_text(encoding="utf-8"))
         source = [machine.memory[300 + i] for i in range(5)]

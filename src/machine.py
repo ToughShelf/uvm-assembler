@@ -12,6 +12,7 @@ from src.asm import (
 NOT_OPCODE = NOT_CODE
 STORE_DEPTH = 2
 BYTE_MAX = 255
+WORD_MASK = 0xFFFFFFFF
 
 class MachineError(ValueError):
     pass
@@ -62,8 +63,17 @@ class Machine:
             self._store(value)
             return
         if opcode == NOT_OPCODE:
-            raise MachineError("команда not недоступна на этом этапе")
+            self._bit_not(value)
+            return
         raise MachineError(f"неизвестная команда: {opcode}")
+
+    def _bit_not(self, address: int) -> None:
+        if not self.stack:
+            raise MachineError("недостаточно элементов на стеке")
+        value = self.stack.pop()
+        if address < MIN_VALUE:
+            raise MachineError("отрицательный адрес")
+        self.memory[address] = (~value) & WORD_MASK
 
     def _store(self, offset: int) -> None:
         if len(self.stack) < STORE_DEPTH:
