@@ -40,14 +40,28 @@ def format_program(program: list[dict[str, int]]) -> str:
         return ""
     return "\n".join(lines) + "\n"
 
+def instruction_size(opcode: int) -> int:
+    bits = _bits_of(opcode)
+    return (7 + bits + 7) // 8
+
 def encode_instruction(item: dict[str, int]) -> bytes:
     opcode = item["A"]
     value = item["B"]
-    bits = _bits_of(opcode)
-    width = 7 + bits
-    size = (width + 7) // 8
+    size = instruction_size(opcode)
     word = opcode | (value << 7)
     return word.to_bytes(size, "little")
+
+def decode_instruction(data: bytes) -> dict[str, int]:
+    if not data:
+        raise AsmError(0, "пустая команда")
+    opcode = data[0] & 0x7F
+    bits = _bits_of(opcode)
+    size = instruction_size(opcode)
+    if len(data) != size:
+        raise AsmError(0, "неверная длина команды")
+    word = int.from_bytes(data, "little")
+    value = (word >> 7) & ((1 << bits) - 1)
+    return {"A": opcode, "B": value}
 
 def encode_program(program: list[dict[str, int]]) -> bytes:
     parts = [encode_instruction(item) for item in program]
