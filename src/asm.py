@@ -40,6 +40,35 @@ def format_program(program: list[dict[str, int]]) -> str:
         return ""
     return "\n".join(lines) + "\n"
 
+def encode_instruction(item: dict[str, int]) -> bytes:
+    opcode = item["A"]
+    value = item["B"]
+    bits = _bits_of(opcode)
+    width = 7 + bits
+    size = (width + 7) // 8
+    word = opcode | (value << 7)
+    return word.to_bytes(size, "little")
+
+def encode_program(program: list[dict[str, int]]) -> bytes:
+    parts = [encode_instruction(item) for item in program]
+    return b"".join(parts)
+
+def format_code(program: list[dict[str, int]]) -> str:
+    lines: list[str] = []
+    for item in program:
+        data = encode_instruction(item)
+        parts = [f"0x{byte:02X}" for byte in data]
+        lines.append(", ".join(parts))
+    if not lines:
+        return ""
+    return "\n".join(lines) + "\n"
+
+def _bits_of(opcode: int) -> int:
+    for code, bits in COMMANDS.values():
+        if code == opcode:
+            return bits
+    raise AsmError(0, f"неизвестный код операции: {opcode}")
+
 def _parse_line(raw: str, line_no: int) -> dict[str, int] | None:
     code = raw.split(";", 1)[0].strip()
     if not code:

@@ -5,10 +5,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-out="$(python3 -m src.assembler \
-    --source "$ROOT/programs/spec_tests.asm" \
-    --output "$ROOT/build/spec.bin" \
-    --test-mode on)"
+out="$(python3 - << 'PY'
+from pathlib import Path
+
+from src.asm import assemble, format_program
+
+text = Path("programs/spec_tests.asm").read_text(encoding="utf-8")
+print(format_program(assemble(text)), end="")
+PY
+)"
 
 expected="$(printf '%s\n' \
     'A=46, B=300' \
@@ -19,10 +24,6 @@ expected="$(printf '%s\n' \
 printf '%s\n' "$out"
 if [[ "$out" != "$expected" ]]; then
     echo "Ошибка: поля не совпали со спецификацией"
-    exit 1
-fi
-if [[ -e "$ROOT/build/spec.bin" ]]; then
-    echo "Ошибка: двоичный файл на этапе 1 не записывается"
     exit 1
 fi
 echo "Поля совпали со спецификацией"

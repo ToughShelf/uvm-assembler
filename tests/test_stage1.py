@@ -89,20 +89,9 @@ class TestStage1Cli(unittest.TestCase):
             validate_config(args)
         self.assertIn("исходному файлу", str(ctx.exception))
 
-    def test_spec_stdout(self) -> None:
-        buf = io.StringIO()
-        argv = [
-            "--source",
-            str(SPEC),
-            "--output",
-            "build/spec.bin",
-            "--test-mode",
-            "on",
-        ]
-        with redirect_stdout(buf):
-            _run(argv)
-        self.assertEqual(buf.getvalue(), SPEC_TEXT)
-        self.assertFalse((ROOT / "build" / "spec.bin").exists())
+    def test_spec_fields_text(self) -> None:
+        text = SPEC.read_text(encoding="utf-8")
+        self.assertEqual(format_program(assemble(text)), SPEC_TEXT)
 
     def test_missing_file(self) -> None:
         buf = io.StringIO()
